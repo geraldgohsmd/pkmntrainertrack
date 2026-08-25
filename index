@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SV Trainer Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0c14; --surface:#15161f; --surface2:#1c1d2a; --line:#282a3c;
+    --text:#f2f1f6; --muted:#8d8da3;
+    --ur1:#c7d2e0; --ur2:#8b9bb5;              /* Ultra Rare - silver */
+    --sir1:#ffd977; --sir2:#e8a33d;            /* Special Illustration Rare - gold */
+    --hr1:#ffe9a8; --hr2:#a9720f;              /* Hyper Rare - deep gold */
+    --holo1:#7df9ff; --holo2:#ff6ec7; --holo3:#ffd86e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Manrope',sans-serif; color:var(--text); min-height:100vh; padding-bottom:60px;
+    background: radial-gradient(circle at 20% 0%, #191b2c 0%, transparent 45%),
+                radial-gradient(circle at 90% 15%, #1e1622 0%, transparent 40%), var(--bg);
+  }
+  .num{font-family:'Chakra Petch',monospace;}
+  header.top{max-width:1180px; margin:0 auto; padding:32px 20px 18px;}
+  .eyebrow{font-family:'Chakra Petch',monospace; letter-spacing:.14em; font-size:12px; color:var(--sir1); text-transform:uppercase; margin:0 0 6px;}
+  h1{margin:0 0 4px; font-size:32px; font-weight:800; font-family:'Playfair Display',serif; letter-spacing:-.01em;}
+  .sub{color:var(--muted); font-size:14px; margin:0 0 20px; max-width:640px; line-height:1.5;}
+  .progress-wrap{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:16px 20px; display:flex; align-items:center; gap:18px; flex-wrap:wrap;}
+  .progress-stat{font-family:'Chakra Petch',monospace; font-size:24px; font-weight:700; white-space:nowrap;}
+  .progress-stat span{display:block; color:var(--muted); font-size:12px; font-family:'Manrope',sans-serif; font-weight:600; margin-top:2px;}
+  .bar-track{flex:1; min-width:140px; height:9px; background:var(--surface2); border-radius:6px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:6px; background:linear-gradient(90deg,var(--holo1),var(--holo2),var(--holo3)); background-size:200% 100%; animation:shift 4s linear infinite; transition:width .5s ease;}
+  @keyframes shift{0%{background-position:0 0;}100%{background-position:200% 0;}}
+
+  .controls{max-width:1180px; margin:18px auto 0; padding:0 20px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  input[type=text], select{background:var(--surface); border:1px solid var(--line); color:var(--text); padding:9px 13px; border-radius:10px; font-size:13.5px; font-family:'Manrope',sans-serif; outline:none;}
+  input[type=text]{flex:1; min-width:150px;}
+  input:focus, select:focus{border-color:var(--sir1);}
+  .chip-group{display:flex; gap:6px; flex-wrap:wrap;}
+  .chip{background:var(--surface); border:1px solid var(--line); color:var(--muted); padding:7px 12px; border-radius:999px; font-size:12.5px; cursor:pointer; font-weight:700; user-select:none;}
+  .chip.active{background:var(--text); color:var(--bg); border-color:var(--text);}
+
+  .grid{max-width:1180px; margin:22px auto; padding:0 20px; display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  @media (max-width:820px){ .grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:460px){ .grid{grid-template-columns:repeat(2,1fr); gap:10px;} h1{font-size:26px;} }
+
+  .card{position:relative; border-radius:14px; overflow:hidden; cursor:pointer; aspect-ratio:5/7;
+    border:1px solid var(--line); background:var(--surface); transition:transform .15s ease;}
+  .card:hover{transform:translateY(-3px);}
+  .card.owned::before{
+    content:''; position:absolute; inset:0; padding:2px; border-radius:14px; z-index:3; pointer-events:none;
+    background:linear-gradient(135deg,var(--holo1),var(--holo2),var(--holo3),var(--holo1));
+    background-size:300% 300%; animation:holo 6s ease infinite;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+  }
+  @keyframes holo{0%{background-position:0 50%;}50%{background-position:100% 50%;}100%{background-position:0 50%;}}
+
+  .card-inner{position:absolute; inset:0; display:flex; flex-direction:column; filter:grayscale(.7) brightness(.72); transition:filter .2s ease;}
+  .card.owned .card-inner{filter:none;}
+
+  .card-inner.ur{background:linear-gradient(160deg,#20222f 0%, #12131c 60%);}
+  .card-inner.sir{background:linear-gradient(160deg,#241d10 0%, #14100a 60%);}
+  .card-inner.hr{background:linear-gradient(160deg,#2a1c08 0%, #17110a 65%);}
+
+  .rarity-band{height:5px; width:100%;}
+  .ur .rarity-band{background:linear-gradient(90deg,var(--ur1),var(--ur2));}
+  .sir .rarity-band{background:linear-gradient(90deg,var(--sir1),var(--sir2));}
+  .hr .rarity-band{background:linear-gradient(90deg,var(--hr1),var(--hr2));}
+
+  .card-body{flex:1; padding:12px 10px 10px; display:flex; flex-direction:column; position:relative;}
+  .rarity-badge{
+    align-self:flex-start; font-family:'Chakra Petch',monospace; font-size:9.5px; font-weight:700;
+    letter-spacing:.08em; padding:3px 7px; border-radius:5px; margin-bottom:8px;
+  }
+  .ur .rarity-badge{background:linear-gradient(90deg,var(--ur1),var(--ur2)); color:#12131c;}
+  .sir .rarity-badge{background:linear-gradient(90deg,var(--sir1),var(--sir2)); color:#2a1c08;}
+  .hr .rarity-badge{background:linear-gradient(90deg,var(--hr1),var(--hr2)); color:#241705;}
+
+  .subtype{font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700; margin-bottom:auto;}
+  .card-name{font-family:'Playfair Display',serif; font-weight:700; font-size:15px; line-height:1.18; margin:10px 0 6px;}
+  .card-foot{display:flex; justify-content:space-between; align-items:flex-end; font-size:10px; color:var(--muted);}
+  .set-code{font-family:'Chakra Petch',monospace; font-weight:700; letter-spacing:.04em;}
+
+  .checkbox{
+    position:absolute; top:8px; left:8px; width:22px; height:22px; border-radius:6px; z-index:4;
+    background:rgba(10,10,16,.55); border:2px solid rgba(255,255,255,.4); display:flex; align-items:center; justify-content:center; transition:.15s;
+  }
+  .card.owned .checkbox{background:linear-gradient(135deg,var(--holo1),var(--holo2)); border-color:transparent;}
+  .checkbox svg{width:13px; height:13px; opacity:0; transition:.15s;}
+  .card.owned .checkbox svg{opacity:1;}
+
+  .empty{grid-column:1/-1; text-align:center; color:var(--muted); padding:50px 20px; font-size:14px;}
+  .set-heading{grid-column:1/-1; font-family:'Chakra Petch',monospace; font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:14px 0 0; padding-top:6px; border-top:1px solid var(--line);}
+  .set-heading:first-child{border-top:none; margin-top:0;}
+  .footer-note{max-width:1180px; margin:0 auto; padding:0 20px; color:var(--muted); font-size:12px; text-align:center;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <p class="eyebrow">◆ Scarlet & Violet Era · Trainer Chase Cards</p>
+  <h1>SV Trainer Vault</h1>
+  <p class="sub">Every Supporter, Stadium & Tool card at Ultra Rare and above — from Scarlet & Violet Base through White Flare. Tap a card to mark it owned; item cards aren't included.</p>
+  <div class="progress-wrap">
+    <div class="progress-stat" id="statCount">0 / 0<span>collected</span></div>
+    <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    <div class="progress-stat" id="statPct">0%<span>complete</span></div>
+  </div>
+</header>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Search trainer name...">
+  <div class="chip-group" id="rarityChips">
+    <div class="chip active" data-r="all">All Rarities</div>
+    <div class="chip" data-r="UR">Ultra Rare</div>
+    <div class="chip" data-r="SIR">Special Illustration</div>
+    <div class="chip" data-r="HR">Hyper Rare</div>
+  </div>
+  <select id="setFilter"><option value="all">All sets</option></select>
+  <div class="chip-group">
+    <div class="chip active" data-f="all">All</div>
+    <div class="chip" data-f="owned">Owned</div>
+    <div class="chip" data-f="missing">Missing</div>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+<p class="footer-note" id="loadNote">Loading your vault…</p>
+
+<script>
+const SETS = {
+  SVI:"Scarlet & Violet", PAL:"Paldea Evolved", OBF:"Obsidian Flames", MEW:"151",
+  PAR:"Paradox Rift", PAF:"Paldean Fates", TEF:"Temporal Forces", TWM:"Twilight Masquerade",
+  SFA:"Shrouded Fable", SCR:"Stellar Crown", SSP:"Surging Sparks", PRE:"Prismatic Evolutions",
+  JTG:"Journey Together", DRI:"Destined Rivals", BLK:"Black Bolt", WHT:"White Flare"
+};
+// [name, number, total, set, rarity, subtype]  subtype: S=Supporter, T=Tool, D=Stadium
+const CARDS = [
+["Arven","235","198","SVI","UR","S"],["Jacq","236","198","SVI","UR","S"],["Katy","237","198","SVI","UR","S"],
+["Miriam","238","198","SVI","UR","S"],["Penny","239","198","SVI","UR","S"],["Professor's Research (Sada)","240","198","SVI","UR","S"],
+["Professor's Research (Turo)","241","198","SVI","UR","S"],["Team Star Grunt","242","198","SVI","UR","S"],
+["Arven","249","198","SVI","SIR","S"],["Jacq","250","198","SVI","SIR","S"],["Miriam","251","198","SVI","SIR","S"],["Penny","252","198","SVI","SIR","S"],
+
+["Boss's Orders (Ghetsis)","248","193","PAL","UR","S"],["Clavell","249","193","PAL","UR","S"],["Dendra","250","193","PAL","UR","S"],
+["Falkner","251","193","PAL","UR","S"],["Giacomo","252","193","PAL","UR","S"],["Grusha","253","193","PAL","UR","S"],
+["Iono","254","193","PAL","UR","S"],["Saguaro","255","193","PAL","UR","S"],
+["Boss's Orders (Ghetsis)","265","193","PAL","SIR","S"],["Dendra","266","193","PAL","SIR","S"],["Giacomo","267","193","PAL","SIR","S"],
+["Grusha","268","193","PAL","SIR","S"],["Iono","269","193","PAL","SIR","S"],["Saguaro","270","193","PAL","SIR","S"],
+
+["Geeta","218","197","OBF","UR","S"],["Ortega","219","197","OBF","UR","S"],["Poppy","220","197","OBF","UR","S"],["Ryme","221","197","OBF","UR","S"],
+["Geeta","226","197","OBF","SIR","S"],["Poppy","227","197","OBF","SIR","S"],
+["Artazon","229","197","OBF","HR","D"],
+
+["Bill's Transfer","194","165","MEW","UR","S"],["Daisy's Assistance","195","165","MEW","UR","S"],
+["Erika's Invitation","196","165","MEW","UR","S"],["Giovanni's Charisma","197","165","MEW","UR","S"],
+["Erika's Invitation","203","165","MEW","SIR","S"],["Giovanni's Charisma","204","165","MEW","SIR","S"],
+
+["Larry","235","182","PAR","UR","S"],["Mela","236","182","PAR","UR","S"],["Norman","237","182","PAR","UR","S"],
+["Parasol Lady","238","182","PAR","UR","S"],["Professor Sada's Vitality","239","182","PAR","UR","S"],
+["Professor Turo's Scenario","240","182","PAR","UR","S"],["Rika","241","182","PAR","UR","S"],
+["Roark","242","182","PAR","UR","S"],["Shauntal","243","182","PAR","UR","S"],["Tulip","244","182","PAR","UR","S"],
+["Mela","254","182","PAR","SIR","S"],["Parasol Lady","255","182","PAR","SIR","S"],
+["Professor Sada's Vitality","256","182","PAR","SIR","S"],["Professor Turo's Scenario","257","182","PAR","SIR","S"],
+["Rika","258","182","PAR","SIR","S"],["Tulip","259","182","PAR","SIR","S"],
+["Beach Court","263","182","PAR","HR","D"],["Luxurious Cape","265","182","PAR","HR","T"],
+
+["Clive","227","91","PAF","UR","S"],["Judge","228","91","PAF","UR","S"],["Nemona","229","91","PAF","UR","S"],
+["Paldean Student","230","91","PAF","UR","S"],["Paldean Student","231","91","PAF","UR","S"],
+["Arven","235","91","PAF","SIR","S"],["Clive","236","91","PAF","SIR","S"],["Iono","237","91","PAF","SIR","S"],
+["Nemona","238","91","PAF","SIR","S"],["Penny","239","91","PAF","SIR","S"],
+
+["Bianca's Devotion","197","162","TEF","UR","S"],["Ciphermaniac's Codebreaking","198","162","TEF","UR","S"],
+["Eri","199","162","TEF","UR","S"],["Explorer's Guidance","200","162","TEF","UR","S"],
+["Morty's Conviction","201","162","TEF","UR","S"],["Salvatore","202","162","TEF","UR","S"],
+["Bianca's Devotion","209","162","TEF","SIR","S"],["Eri","210","162","TEF","SIR","S"],
+["Morty's Conviction","211","162","TEF","SIR","S"],["Salvatore","212","162","TEF","SIR","S"],
+
+["Caretaker","203","167","TWM","UR","S"],["Carmine","204","167","TWM","UR","S"],["Hassel","205","167","TWM","UR","S"],
+["Kieran","206","167","TWM","UR","S"],["Lana's Aid","207","167","TWM","UR","S"],["Lucian","208","167","TWM","UR","S"],
+["Perrin","209","167","TWM","UR","S"],
+["Carmine","217","167","TWM","SIR","S"],["Kieran","218","167","TWM","SIR","S"],["Lana's Aid","219","167","TWM","SIR","S"],["Perrin","220","167","TWM","SIR","S"],
+["Rescue Board","225","167","TWM","HR","T"],
+
+["Cassiopeia","86","64","SFA","UR","S"],["Colress's Tenacity","87","64","SFA","UR","S"],
+["Janine's Secret Art","88","64","SFA","UR","S"],["Xerosic's Machinations","89","64","SFA","UR","S"],
+["Cassiopeia","94","64","SFA","SIR","S"],
+["Powerglass","97","64","SFA","HR","T"],
+
+["Briar","163","142","SCR","UR","S"],["Crispin","164","142","SCR","UR","S"],["Kofu","165","142","SCR","UR","S"],["Lacey","166","142","SCR","UR","S"],
+["Briar","171","142","SCR","SIR","S"],["Lacey","172","142","SCR","SIR","S"],
+["Area Zero Underdepths","174","142","SCR","HR","D"],["Bravery Charm","175","142","SCR","HR","T"],
+
+["Clemont's Quick Wit","229","191","SSP","UR","S"],["Cyrano","230","191","SSP","UR","S"],["Drasna","231","191","SSP","UR","S"],
+["Drayton","232","191","SSP","UR","S"],["Jasmine's Gaze","233","191","SSP","UR","S"],["Lisia's Appeal","234","191","SSP","UR","S"],
+["Surfer","235","191","SSP","UR","S"],
+["Clemont's Quick Wit","243","191","SSP","SIR","S"],["Drayton","244","191","SSP","SIR","S"],
+["Jasmine's Gaze","245","191","SSP","SIR","S"],["Lisia's Appeal","246","191","SSP","SIR","S"],
+["Counter Gain","249","191","SSP","HR","T"],["Gravity Mountain","250","191","SSP","HR","D"],
+
+["Amarys","132","131","PRE","UR","S"],["Atticus","133","131","PRE","UR","S"],["Atticus","134","131","PRE","UR","S"],
+["Brassius","135","131","PRE","UR","S"],["Eri","136","131","PRE","UR","S"],["Friends in Paldea","137","131","PRE","UR","S"],
+["Giacomo","138","131","PRE","UR","S"],["Larry's Skill","139","131","PRE","UR","S"],["Mela","140","131","PRE","UR","S"],
+["Ortega","141","131","PRE","UR","S"],["Raifort","142","131","PRE","UR","S"],["Tyme","143","131","PRE","UR","S"],
+["Amarys","170","131","PRE","SIR","S"],["Crispin","171","131","PRE","SIR","S"],["Drayton","172","131","PRE","SIR","S"],
+["Janine's Secret Art","173","131","PRE","SIR","S"],["Kieran","174","131","PRE","SIR","S"],["Lacey","175","131","PRE","SIR","S"],
+
+["Brock's Scouting","179","159","JTG","UR","S"],["Iris's Fighting Spirit","180","159","JTG","UR","S"],["Ruffian","181","159","JTG","UR","S"],
+
+["Emcee's Hype","220","182","DRI","UR","S"],["Ethan's Adventure","221","182","DRI","UR","S"],["Judge","222","182","DRI","UR","S"],
+["Team Rocket's Archer","223","182","DRI","UR","S"],["Team Rocket's Ariana","224","182","DRI","UR","S"],
+["Team Rocket's Giovanni","225","182","DRI","UR","S"],["Team Rocket's Petrel","226","182","DRI","UR","S"],["Team Rocket's Proton","227","182","DRI","UR","S"],
+["Ethan's Adventure","236","182","DRI","SIR","S"],["Team Rocket's Ariana","237","182","DRI","SIR","S"],["Team Rocket's Giovanni","238","182","DRI","SIR","S"],
+["Jamming Tower","243","182","DRI","HR","D"],["Levincia","244","182","DRI","HR","D"],
+
+["Fennel","162","86","BLK","UR","S"],["N's Plan","163","86","BLK","UR","S"],
+["N's Plan","170","86","BLK","SIR","S"],
+
+["Harlequin","163","86","WHT","UR","S"],["Hilda","164","86","WHT","UR","S"],
+["Hilda","171","86","WHT","SIR","S"]
+];
+
+const RNAMES = {UR:"Ultra Rare", SIR:"Special Illustration Rare", HR:"Hyper Rare"};
+const SUBNAMES = {S:"Supporter", T:"Pokémon Tool", D:"Stadium"};
+
+let owned = {};
+let rarityFilter = 'all', ownFilter = 'all', setFilter = 'all', term = '';
+
+const grid = document.getElementById('grid');
+const loadNote = document.getElementById('loadNote');
+const setSel = document.getElementById('setFilter');
+
+Object.keys(SETS).forEach(code=>{
+  const o = document.createElement('option'); o.value = code; o.textContent = SETS[code];
+  setSel.appendChild(o);
+});
+setSel.onchange = ()=>{ setFilter = setSel.value; render(); };
+
+document.querySelectorAll('#rarityChips .chip').forEach(chip=>{
+  chip.onclick = ()=>{
+    document.querySelectorAll('#rarityChips .chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active'); rarityFilter = chip.dataset.r; render();
+  };
+});
+document.querySelectorAll('.controls > .chip-group:last-child .chip').forEach(chip=>{
+  chip.onclick = ()=>{
+    document.querySelectorAll('.controls > .chip-group:last-child .chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active'); ownFilter = chip.dataset.f; render();
+  };
+});
+document.getElementById('search').addEventListener('input', e=>{ term = e.target.value.toLowerCase(); render(); });
+
+function cardId(c, i){ return c[3]+'-'+c[4]+'-'+c[1]+'-'+i; }
+
+function render(){
+  const items = CARDS.map((c,i)=>({c, id:cardId(c,i)})).filter(({c,id})=>{
+    if(rarityFilter!=='all' && c[4]!==rarityFilter) return false;
+    if(setFilter!=='all' && c[3]!==setFilter) return false;
+    if(ownFilter==='owned' && !owned[id]) return false;
+    if(ownFilter==='missing' && owned[id]) return false;
+    if(term && !c[0].toLowerCase().includes(term)) return false;
+    return true;
+  });
+
+  grid.innerHTML='';
+  if(items.length===0){
+    grid.innerHTML = '<div class="empty">No cards match your filters.</div>';
+  } else {
+    items.forEach(({c,id})=>{
+      const [name,num,total,set,rarity,sub] = c;
+      const isOwned = !!owned[id];
+      const el = document.createElement('div');
+      el.className = 'card' + (isOwned ? ' owned' : '');
+      el.innerHTML = `
+        <div class="card-inner ${rarity.toLowerCase()}">
+          <div class="rarity-band"></div>
+          <div class="card-body">
+            <div class="rarity-badge">${rarity}</div>
+            <div class="subtype">${SUBNAMES[sub]}</div>
+            <div class="card-name">${name}</div>
+            <div class="card-foot"><span class="set-code">${set}</span><span class="num">${num}/${total}</span></div>
+          </div>
+        </div>
+        <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke="#0b0c14" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+      `;
+      el.onclick = ()=> toggle(id);
+      grid.appendChild(el);
+    });
+  }
+
+  const total = CARDS.length;
+  const ownedCount = CARDS.filter((c,i)=>owned[cardId(c,i)]).length;
+  const pct = total ? Math.round((ownedCount/total)*100) : 0;
+  document.getElementById('statCount').innerHTML = `${ownedCount} / ${total}<span>collected</span>`;
+  document.getElementById('statPct').innerHTML = `${pct}%<span>complete</span>`;
+  document.getElementById('barFill').style.width = pct + '%';
+}
+
+async function toggle(id){
+  owned[id] = !owned[id];
+  render();
+  await save();
+}
+
+async function save(){
+  try{ await window.storage.set('sv-trainer-vault', JSON.stringify(owned)); }
+  catch(err){ console.error('Save failed', err); }
+}
+
+async function load(){
+  try{
+    const result = await window.storage.get('sv-trainer-vault');
+    owned = result ? JSON.parse(result.value) : {};
+  }catch(err){ owned = {}; }
+  loadNote.style.display = 'none';
+  render();
+}
+
+load();
+</script>
+</body>
+</html>
